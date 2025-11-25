@@ -18,7 +18,6 @@ class Database {
         $this->password = Env::get('DB_PASSWORD', '');
         $this->database = Env::get('DB_DATABASE', 'jobs_portal');
 
-    public function __construct() {
         $this->conn = new mysqli($this->host, $this->username, $this->password, $this->database);
         
         if($this->conn->connect_errno) {
@@ -35,8 +34,14 @@ class Database {
     }
 
     private function logError($message) {
+        // Ensure logs directory exists
+        $logDir = __DIR__ . '/../logs/';
+        if (!is_dir($logDir)) {
+            mkdir($logDir, 0755, true);
+        }
+        
         $log = date('Y-m-d H:i:s') . " - " . $message . "\n";
-        file_put_contents(__DIR__ . '/../logs/errors.log', $log, FILE_APPEND);
+        file_put_contents($logDir . 'errors.log', $log, FILE_APPEND);
     }
 
     public function query($sql) {

@@ -1,7 +1,8 @@
 // assets/js/api.js - API Client for Frontend
 
-const API_BASE_URL = 'http://localhost/your-project/api'; // Change to your API URL
-
+const API_BASE_URL = 'http://localhost/pakjobs/api'; // Change to your API URL
+// OR for production:
+// const API_BASE_URL = 'https://yoursite.com/api';
 class API {
     constructor() {
         this.baseURL = API_BASE_URL;

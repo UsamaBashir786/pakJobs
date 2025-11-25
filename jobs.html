@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Jobs - Job Portal</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="site-header">
+        <div class="container">
+            <nav class="navbar">
+                <a href="/" class="logo">Job Portal</a>
+                <div class="nav-links">
+                    <a href="/jobs.html">Browse Jobs</a>
+                    <a href="/companies.html">Companies</a>
+                    <a href="/blog.html">Blog</a>
+                    <a href="/admin/add-job.html" class="btn btn-primary btn-sm" data-show-if-auth>
+                        Post a Job
+                    </a>
+                    <a href="/login.html" class="btn btn-outline btn-sm" data-show-if-guest>
+                        Login
+                    </a>
+                    <button class="btn btn-outline btn-sm logout-btn" data-show-if-auth>
+                        Logout
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Search & Filters -->
+        <div class="search-section">
+            <h1>Find Your Dream Job</h1>
+            
+            <form id="searchForm" class="search-form">
+                <div class="search-input-group">
+                    <i class="fas fa-search"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        name="search" 
+                        placeholder="Search jobs, companies, keywords..."
+                        class="search-input"
+                    >
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="jobs-layout">
+            <!-- Sidebar Filters -->
+            <aside class="filters-sidebar">
+                <div class="filter-header">
+                    <h3>Filters</h3>
+                    <button id="clearFilters" class="btn-text">Clear All</button>
+                </div>
+
+                <form id="filterForm">
+                    <!-- Category Filter -->
+                    <div class="filter-group">
+                        <h4>Category</h4>
+                        <select name="category" class="form-control">
+                            <option value="">All Categories</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Design">Design</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Customer Service">Customer Service</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Education">Education</option>
+                        </select>
+                    </div>
+
+                    <!-- Job Type Filter -->
+                    <div class="filter-group">
+                        <h4>Job Type</h4>
+                        <select name="job_type" class="form-control">
+                            <option value="">All Types</option>
+                            <option value="full-time">Full Time</option>
+                            <option value="part-time">Part Time</option>
+                            <option value="contract">Contract</option>
+                            <option value="freelance">Freelance</option>
+                            <option value="internship">Internship</option>
+                        </select>
+                    </div>
+
+                    <!-- Work Type Filter -->
+                    <div class="filter-group">
+                        <h4>Work Type</h4>
+                        <select name="remote_type" class="form-control">
+                            <option value="">All</option>
+                            <option value="onsite">Onsite</option>
+                            <option value="remote">Remote</option>
+                            <option value="hybrid">Hybrid</option>
+                        </select>
+                    </div>
+
+                    <!-- Experience Level Filter -->
+                    <div class="filter-group">
+                        <h4>Experience Level</h4>
+                        <select name="experience_level" class="form-control">
+                            <option value="">All Levels</option>
+                            <option value="entry">Entry Level</option>
+                            <option value="mid">Mid Level</option>
+                            <option value="senior">Senior Level</option>
+                            <option value="executive">Executive</option>
+                        </select>
+                    </div>
+
+                    <!-- Location Filter -->
+                    <div class="filter-group">
+                        <h4>Location</h4>
+                        <input 
+                            type="text" 
+                            name="location" 
+                            class="form-control" 
+                            placeholder="Enter city or state"
+                        >
+                    </div>
+
+                    <!-- Sort By -->
+                    <div class="filter-group">
+                        <h4>Sort By</h4>
+                        <select name="sort_by" class="form-control">
+                            <option value="created_at">Most Recent</option>
+                            <option value="title">Title A-Z</option>
+                            <option value="company">Company A-Z</option>
+                            <option value="salary_min">Salary: Low to High</option>
+                            <option value="views">Most Viewed</option>
+                        </select>
+                    </div>
+                </form>
+            </aside>
+
+            <!-- Jobs List -->
+            <main class="jobs-main">
+                <div id="jobsContainer" class="jobs-grid">
+                    <!-- Jobs will be loaded here by JavaScript -->
+                    <div class="loading-placeholder">
+                        <i class="fas fa-spinner fa-spin fa-3x"></i>
+                        <p>Loading jobs...</p>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div id="pagination" class="pagination-container"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; 2024 Job Portal. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+    
+    <!-- Loader -->
+    <div id="loader" class="loader" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/authHandler.js"></script>
+    <script src="assets/js/jobsListHandler.js"></script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Testing Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 30px; }
+        .test-section { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .test-section h2 { color: #2563eb; margin-bottom: 15px; font-size: 18px; }
+        button { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin-right: 10px; margin-bottom: 10px; }
+        button:hover { background: #1d4ed8; }
+        .result { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 15px; margin-top: 10px; max-height: 400px; overflow: auto; }
+        .result pre { white-space: pre-wrap; word-wrap: break-word; font-size: 12px; }
+        .success { border-left: 4px solid #10b981; }
+        .error { border-left: 4px solid #ef4444; }
+        input, select { padding: 8px; border: 1px solid #d1d5db; border-radius: 4px; margin-right: 10px; margin-bottom: 10px; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; color: #6b7280; font-size: 14px; }
+        .status { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-left: 10px; }
+        .status.connected { background: #d1fae5; color: #065f46; }
+        .status.disconnected { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 API Testing Dashboard</h1>
+        
+        <div class="test-section">
+            <h2>Connection Status</h2>
+            <p>API Base URL: <strong id="apiUrl"></strong> <span id="connectionStatus" class="status disconnected">Not Connected</span></p>
+            <button onclick="testConnection()">Test Connection</button>
+        </div>
+
+        <div class="test-section">
+            <h2>1. User Registration</h2>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="reg_username" placeholder="testuser">
+            </div>
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="reg_email" placeholder="test@example.com">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="reg_password" placeholder="password123">
+            </div>
+            <button onclick="testRegister()">Test Register</button>
+            <div id="registerResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>2. User Login</h2>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="login_username" placeholder="admin" value="admin">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="login_password" placeholder="password" value="admin123">
+            </div>
+            <button onclick="testLogin()">Test Login</button>
+            <div id="loginResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>3. Create Job (Requires Login)</h2>
+            <button onclick="testCreateJob()">Test Create Job</button>
+            <div id="createJobResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>4. List Jobs</h2>
+            <button onclick="testListJobs()">Test List Jobs</button>
+            <button onclick="testListJobsWithFilters()">Test With Filters</button>
+            <div id="listJobsResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>5. Get Job Details</h2>
+            <input type="number" id="job_id" placeholder="Job ID" value="1">
+            <button onclick="testGetJob()">Test Get Job</button>
+            <div id="getJobResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>6. Update Job (Requires Login & Ownership)</h2>
+            <button onclick="testUpdateJob()">Test Update Job</button>
+            <div id="updateJobResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>7. Delete Job (Requires Login & Ownership)</h2>
+            <input type="number" id="delete_job_id" placeholder="Job ID to delete">
+            <button onclick="testDeleteJob()">Test Delete Job</button>
+            <div id="deleteJobResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>8. Test All Endpoints</h2>
+            <button onclick="runAllTests()">🚀 Run All Tests</button>
+            <div id="allTestsResult" class="result" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script src="assets/js/api.js"></script>
+    <script>
+        // Display API URL
+        document.getElementById('apiUrl').textContent = API_BASE_URL;
+
+        // Test connection
+        async function testConnection() {
+            try {
+                const response = await fetch(API_BASE_URL + '/jobs/list.php?limit=1');
+                if (response.ok) {
+                    document.getElementById('connectionStatus').textContent = 'Connected';
+                    document.getElementById('connectionStatus').className = 'status connected';
+                    alert('✅ Connection successful!');
+                } else {
+                    throw new Error('Connection failed');
+                }
+            } catch (error) {
+                document.getElementById('connectionStatus').textContent = 'Failed';
+                document.getElementById('connectionStatus').className = 'status disconnected';
+                alert('❌ Connection failed: ' + error.message);
+            }
+        }
+
+        // Test register
+        async function testRegister() {
+            const username = document.getElementById('reg_username').value || 'testuser' + Date.now();
+            const email = document.getElementById('reg_email').value || `test${Date.now()}@example.com`;
+            const password = document.getElementById('reg_password').value || 'password123';
+
+            try {
+                const result = await api.register({
+                    username,
+                    email,
+                    password,
+                    password_confirm: password
+                });
+                showResult('registerResult', result, 'success');
+            } catch (error) {
+                showResult('registerResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Test login
+        async function testLogin() {
+            const username = document.getElementById('login_username').value;
+            const password = document.getElementById('login_password').value;
+
+            try {
+                const result = await api.login(username, password);
+                showResult('loginResult', result, 'success');
+            } catch (error) {
+                showResult('loginResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Test create job
+        async function testCreateJob() {
+            if (!api.isAuthenticated()) {
+                alert('Please login first');
+                return;
+            }
+
+            const jobData = {
+                title: 'Test Job - ' + new Date().toLocaleTimeString(),
+                company: 'Test Company',
+                location: 'New York, NY',
+                job_type: 'full-time',
+                category: 'Technology',
+                description: 'This is a test job created by the API testing dashboard.',
+                requirements: 'Test requirements',
+                benefits: 'Test benefits',
+                salary_min: 50000,
+                salary_max: 80000,
+                experience_level: 'mid',
+                remote_type: 'remote'
+            };
+
+            try {
+                const result = await api.createJob(jobData);
+                showResult('createJobResult', result, 'success');
+            } catch (error) {
+                showResult('createJobResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Test list jobs
+        async function testListJobs() {
+            try {
+                const result = await api.listJobs({ page: 1, limit: 5 });
+                showResult('listJobsResult', result, 'success');
+            } catch (error) {
+                showResult('listJobsResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Test list jobs with filters
+        async function testListJobsWithFilters() {
+            try {
+                const result = await api.listJobs({
+                    page: 1,
+                    limit: 5,
+                    category: 'Technology',
+                    job_type: 'full-time'
+                });
+                showResult('listJobsResult', result, 'success');
+            } catch (error) {
+                showResult('listJobsResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Test get job
+        async function testGetJob() {
+            const jobId = document.getElementById('job_id').value;
+            if (!jobId) {
+                alert('Please enter a job ID');
+                return;
+            }
+
+            try {
+                const result = await api.getJob(jobId);
+                showResult('getJobResult', result, 'success');
+            } catch (error) {
+                showResult('getJobResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Test update job
+        async function testUpdateJob() {
+            if (!api.isAuthenticated()) {
+                alert('Please login first');
+                return;
+            }
+
+            const jobId = document.getElementById('job_id').value;
+            if (!jobId) {
+                alert('Please enter a job ID');
+                return;
+            }
+
+            const jobData = {
+                id: jobId,
+                title: 'Updated Test Job - ' + new Date().toLocaleTimeString(),
+                company: 'Updated Company',
+                location: 'San Francisco, CA',
+                job_type: 'full-time',
+                category: 'Technology',
+                description: 'This job has been updated.',
+                salary_min: 60000,
+                salary_max: 90000
+            };
+
+            try {
+                const result = await api.updateJob(jobData);
+                showResult('updateJobResult', result, 'success');
+            } catch (error) {
+                showResult('updateJobResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Test delete job
+        async function testDeleteJob() {
+            if (!api.isAuthenticated()) {
+                alert('Please login first');
+                return;
+            }
+
+            const jobId = document.getElementById('delete_job_id').value;
+            if (!jobId) {
+                alert('Please enter a job ID');
+                return;
+            }
+
+            if (!confirm('Are you sure you want to delete job #' + jobId + '?')) {
+                return;
+            }
+
+            try {
+                const result = await api.deleteJob(jobId);
+                showResult('deleteJobResult', result, 'success');
+            } catch (error) {
+                showResult('deleteJobResult', { error: error.message }, 'error');
+            }
+        }
+
+        // Run all tests
+        async function runAllTests() {
+            const resultDiv = document.getElementById('allTestsResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<p>Running tests...</p>';
+
+            const tests = [
+                { name: 'Connection Test', fn: testConnection },
+                { name: 'List Jobs', fn: testListJobs }
+            ];
+
+            let results = '<h3>Test Results</h3>';
+            
+            for (const test of tests) {
+                try {
+                    await test.fn();
+                    results += `<p>✅ ${test.name}: PASSED</p>`;
+                } catch (error) {
+                    results += `<p>❌ ${test.name}: FAILED - ${error.message}</p>`;
+                }
+            }
+
+            resultDiv.innerHTML = results;
+        }
+
+        // Helper to show results
+        function showResult(elementId, data, type) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = `result ${type}`;
+            element.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+        }
+    </script>
+</body>
+</html>
