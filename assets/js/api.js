@@ -1,113 +1,192 @@
-/**
- * api.js
- * Simple, robust fetch wrapper with retries, timeout, auth and JSON handling.
- * Usage:
- *   api.request('GET', '/api/jobs', { qs: {page:1} })
- *   api.get('/api/jobs')
- */
+// assets/js/api.js - API Client for Frontend
 
-const api = (() => {
-  const defaultOptions = {
-    baseURL: '',
-    headers: { 'Content-Type': 'application/json' },
-    timeout: 10000, // ms
-    retries: 1,
-    retryDelay: 700, // ms
-    authToken: null, // set via setToken()
-  };
+const API_BASE_URL = 'http://localhost/your-project/api'; // Change to your API URL
 
-  let cfg = { ...defaultOptions };
-
-  function setConfig(over) { cfg = { ...cfg, ...over }; }
-  function setToken(token) { cfg.authToken = token; }
-  function clearToken() { cfg.authToken = null; }
-
-  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-  function buildUrl(path, qs) {
-    const url = new URL(path, cfg.baseURL || window.location.origin);
-    if (qs && typeof qs === 'object') {
-      Object.keys(qs).forEach(k => {
-        if (qs[k] === undefined || qs[k] === null) return;
-        url.searchParams.append(k, qs[k]);
-      });
-    }
-    return url.toString();
-  }
-
-  async function fetchWithTimeout(resource, options = {}) {
-    const { timeout } = cfg;
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), timeout);
-    try {
-      const res = await fetch(resource, { ...options, signal: controller.signal });
-      clearTimeout(id);
-      return res;
-    } catch (err) {
-      clearTimeout(id);
-      throw err;
-    }
-  }
-
-  async function request(method, path, { qs = null, body = null, headers = {}, timeout = null, retries = null } = {}) {
-    const url = buildUrl(path, qs);
-    const finalHeaders = { ...cfg.headers, ...headers };
-    if (cfg.authToken) finalHeaders.Authorization = `Bearer ${cfg.authToken}`;
-
-    const opts = {
-      method,
-      headers: finalHeaders,
-    };
-
-    if (body && method !== 'GET' && method !== 'HEAD') {
-      opts.body = (finalHeaders['Content-Type'] || '').includes('application/json') ? JSON.stringify(body) : body;
+class API {
+    constructor() {
+        this.baseURL = API_BASE_URL;
+        this.token = this.getToken();
     }
 
-    // override timeout / retries if provided
-    const prevTimeout = cfg.timeout;
-    const prevRetries = cfg.retries;
-    if (timeout != null) cfg.timeout = timeout;
-    if (retries != null) cfg.retries = retries;
+    // Get token from localStorage
+    getToken() {
+        return localStorage.getItem('auth_token');
+    }
 
-    let attempt = 0;
-    const maxAttempts = (cfg.retries || 0) + 1;
-    while (attempt < maxAttempts) {
-      try {
-        const res = await fetchWithTimeout(url, opts);
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok) {
-          // Try to parse JSON error
-          let errBody = null;
-          try { if (contentType.includes('application/json')) errBody = await res.json(); else errBody = await res.text(); } catch(e){}
-          const error = new Error(`HTTP ${res.status} ${res.statusText}`);
-          error.status = res.status;
-          error.body = errBody;
-          throw error;
+    // Set token in localStorage
+    setToken(token) {
+        localStorage.setItem('auth_token', token);
+        this.token = token;
+    }
+
+    // Remove token from localStorage
+    removeToken() {
+        localStorage.removeItem('auth_token');
+        this.token = null;
+    }
+
+    // Get user data from localStorage
+    getUser() {
+        const user = localStorage.getItem('user_data');
+        return user ? JSON.parse(user) : null;
+    }
+
+    // Set user data in localStorage
+    setUser(userData) {
+        localStorage.setItem('user_data', JSON.stringify(userData));
+    }
+
+    // Remove user data
+    removeUser() {
+        localStorage.removeItem('user_data');
+    }
+
+    // Check if user is authenticated
+    isAuthenticated() {
+        return !!this.token;
+    }
+
+    // Make HTTP request
+    async request(endpoint, method = 'GET', data = null, isFormData = false) {
+        const url = `${this.baseURL}${endpoint}`;
+        
+        const headers = {};
+        
+        if (this.token) {
+            headers['Authorization'] = `Bearer ${this.token}`;
         }
-        if (contentType.includes('application/json')) return await res.json();
-        return await res.text();
-      } catch (err) {
-        attempt++;
-        if (attempt >= maxAttempts) throw err;
-        // transient network errors: wait then retry
-        await sleep(cfg.retryDelay * attempt);
-      }
+
+        if (!isFormData && data) {
+            headers['Content-Type'] = 'application/json';
+        }
+
+        const options = {
+            method,
+            headers
+        };
+
+        if (data) {
+            options.body = isFormData ? data : JSON.stringify(data);
+        }
+
+        try {
+            showLoader();
+            
+            const response = await fetch(url, options);
+            const result = await response.json();
+
+            hideLoader();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Request failed');
+            }
+
+            return result;
+        } catch (error) {
+            hideLoader();
+            console.error('API Error:', error);
+            throw error;
+        }
     }
 
-    // restore defaults
-    cfg.timeout = prevTimeout;
-    cfg.retries = prevRetries;
-  }
+    // Auth endpoints
+    async login(username, password) {
+        const result = await this.request('/auth/login.php', 'POST', {
+            username,
+            password
+        });
 
-  // convenience helpers
-  const get = (path, opts) => request('GET', path, opts);
-  const post = (path, body, opts = {}) => request('POST', path, { ...opts, body });
-  const put = (path, body, opts = {}) => request('PUT', path, { ...opts, body });
-  const del = (path, opts = {}) => request('DELETE', path, opts);
+        if (result.status && result.data.token) {
+            this.setToken(result.data.token);
+            this.setUser(result.data.user);
+        }
 
-  return { setConfig, setToken, clearToken, request, get, post, put, del };
-})();
+        return result;
+    }
 
-// expose for non-module usage
-if (typeof window !== 'undefined') window.api = api;
-export default api;
+    async register(userData) {
+        const result = await this.request('/auth/register.php', 'POST', userData);
+
+        if (result.status && result.data.token) {
+            this.setToken(result.data.token);
+            this.setUser(result.data.user);
+        }
+
+        return result;
+    }
+
+    logout() {
+        this.removeToken();
+        this.removeUser();
+        window.location.href = '/login.html';
+    }
+
+    // Jobs endpoints
+    async createJob(jobData) {
+        return await this.request('/jobs/create.php', 'POST', jobData);
+    }
+
+    async listJobs(filters = {}) {
+        const params = new URLSearchParams(filters);
+        return await this.request(`/jobs/list.php?${params}`);
+    }
+
+    async getJob(id) {
+        return await this.request(`/jobs/detail.php?id=${id}`);
+    }
+
+    async updateJob(jobData) {
+        return await this.request('/jobs/update.php', 'POST', jobData);
+    }
+
+    async deleteJob(id) {
+        return await this.request(`/jobs/delete.php?id=${id}`, 'DELETE');
+    }
+
+    // Upload file
+    async uploadFile(file, folder = 'general') {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        return await this.request(`/upload.php?folder=${folder}`, 'POST', formData, true);
+    }
+
+    // Blog endpoints
+    async createBlogPost(postData) {
+        return await this.request('/blog/create.php', 'POST', postData);
+    }
+
+    async listBlogPosts(filters = {}) {
+        const params = new URLSearchParams(filters);
+        return await this.request(`/blog/list.php?${params}`);
+    }
+
+    async getBlogPost(slug) {
+        return await this.request(`/blog/detail.php?slug=${slug}`);
+    }
+
+    async updateBlogPost(postData) {
+        return await this.request('/blog/update.php', 'POST', postData);
+    }
+
+    async deleteBlogPost(id) {
+        return await this.request(`/blog/delete.php?id=${id}`, 'DELETE');
+    }
+
+    // Categories
+    async getCategories() {
+        return await this.request('/categories.php');
+    }
+
+    // SEO & Sitemap
+    async updateSEO(seoData) {
+        return await this.request('/seo.php', 'POST', seoData);
+    }
+
+    async generateSitemap() {
+        return await this.request('/sitemap.php', 'POST');
+    }
+}
+
+// Create global API instance
+const api = new API();
